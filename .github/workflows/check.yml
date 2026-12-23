@@ -1,0 +1,28 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Style and audit
+        run: |
+          brew tap-new --no-git local/check
+          mkdir -p "$(brew --repository local/check)/Casks"
+          cp Casks/*.rb "$(brew --repository local/check)/Casks/"
+          brew trust local/check
+          brew style --cask local/check/taillight local/check/porthole
+          for cask in Casks/*.rb; do
+            brew audit --cask --online "local/check/$(basename "$cask" .rb)"
+          done
