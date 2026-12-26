@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   bump:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     permissions:
       contents: write
     steps:
@@ -27,6 +27,8 @@ jobs:
           for cask in taillight porthole; do
             scripts/bump.sh "$cask"
           done
+      - name: Style and audit
+        run: git diff --quiet || scripts/check.sh
       - name: Commit
         run: |
           git diff --quiet && exit 0

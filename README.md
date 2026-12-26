@@ -16,8 +16,13 @@ Homebrew loads a tap's casks only once you trust it, which is what `brew trust` 
 ## How the casks stay current
 
 Every six hours, [bump](.github/workflows/bump.yml) runs [scripts/bump.sh](scripts/bump.sh) for each cask. It finds the app's
-latest release, downloads the DMG, and checks it against the build attestation from the app's own release workflow and
-against GitHub's digest. Only then does it write the new version and SHA-256 into the cask and commit. You can also run it
-from the Actions tab.
+latest release, downloads the DMG, and checks that:
+
+- the app's own release workflow built it from the release's tag (build attestation);
+- it matches GitHub's digest;
+- the image and the app in it are signed with our Developer ID and notarized by Apple.
+
+Only then does it write the new version and SHA-256 into the cask. The commit follows once `brew style` and `brew audit`
+([scripts/check.sh](scripts/check.sh)) pass, so a bad cask never reaches `main`. You can also run it from the Actions tab.
 
 [check](.github/workflows/check.yml) runs `brew style` and `brew audit` on every change.
