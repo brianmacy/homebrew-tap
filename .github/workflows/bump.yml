@@ -28,6 +28,9 @@ jobs:
             scripts/bump.sh "$cask"
           done
       - name: Style and audit
+        env:
+          # The audit asks GitHub's API, which allows a shared runner few requests without a token.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: git diff --quiet || scripts/check.sh
       - name: Commit
         run: |

@@ -17,4 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Style and audit
+        env:
+          # The audit asks GitHub's API, which allows a shared runner few requests without a token.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: scripts/check.sh
