@@ -1,6 +1,6 @@
 cask "porthole" do
-  version "0.1.8"
-  sha256 "98ce414b54dcb1961b16af710aefd7e753994a366652b5af1b31b702e110c817"
+  version "0.1.9"
+  sha256 "a5554da5ef5bbd67be936f0fd5b8e9c1cf91b6753f973229fcaee821f801af52"
 
   url "https://github.com/brianmacy/porthole/releases/download/v#{version}/Porthole-#{version}.dmg"
   name "Porthole"
