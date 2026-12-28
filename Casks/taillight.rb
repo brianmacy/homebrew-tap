@@ -1,6 +1,6 @@
 cask "taillight" do
-  version "0.1.7,238"
-  sha256 "3fc1c02e96e2d4360a8091c6bb89cb373f4e0df4b236ce0144b307183c8a4e06"
+  version "0.1.8,257"
+  sha256 "bb5ef14bcb906ce2b0491c57cad7aa9d6d975129a3bdf1703affbac5e6ee996b"
 
   url "https://github.com/brianmacy/taillight/releases/download/v#{version.csv.first}/Taillight-#{version.csv.first}-#{version.csv.second}.dmg"
   name "Taillight"
