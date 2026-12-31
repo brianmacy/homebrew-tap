@@ -61,7 +61,8 @@ clean_up() {
 trap clean_up EXIT
 gh release download "$tag" -R "$repo" -p "$asset" -D "$work"
 gh attestation verify "$work/$asset" --repo "$repo" \
-  --signer-workflow "$repo/.github/workflows/release.yml" --source-ref "refs/tags/$tag" >/dev/null
+  --cert-identity "https://github.com/$repo/.github/workflows/release.yml@refs/tags/$tag" \
+  --source-ref "refs/tags/$tag" >/dev/null
 sha="$(shasum -a 256 "$work/$asset" | cut -d' ' -f1)"
 if [ "sha256:$sha" != "$digest" ]; then
   echo "$asset: digest $digest does not match sha256:$sha" >&2
