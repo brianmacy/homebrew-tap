@@ -12,30 +12,71 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  bump:
+  # Opens the downloads and runs brew, so it can't write to the repository.
+  check:
     runs-on: macos-latest
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      changes: ${{ steps.changes.outputs.changes }}
+      failed: ${{ steps.bump.outputs.failed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: true
+          persist-credentials: false
       - name: Point the casks at the latest releases
+        id: bump
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for cask in taillight porthole; do
-            scripts/bump.sh "$cask"
+          # One that fails is left as it is, and doesn't hold up the others.
+          failed=""
+          for file in Casks/*.rb; do
+            cask="$(basename "$file" .rb)"
+            scripts/bump.sh "$cask" || failed="$failed $cask"
           done
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
       - name: Style and audit
         env:
           # The audit asks GitHub's API, which allows a shared runner few requests without a token.
           HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: git diff --quiet || scripts/check.sh
+      - name: Hand over the changes
+        id: changes
+        run: echo "changes=$(git diff -- Casks | base64 | tr -d '\n')" >> "$GITHUB_OUTPUT"
+
+  commit:
+    needs: check
+    if: needs.check.outputs.changes != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Commit
+        env:
+          CHANGES: ${{ needs.check.outputs.changes }}
         run: |
-          git diff --quiet && exit 0
+          base64 -d <<<"$CHANGES" | git apply --include='Casks/*.rb'
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Bump casks to the latest releases"
-          git push
+      - name: Push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git -c credential.helper='!gh auth git-credential' push origin HEAD:main
+
+  # A cask that could not be bumped fails the run, once the others are in.
+  report:
+    needs: [check, commit]
+    if: always() && needs.check.outputs.failed != ''
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          FAILED: ${{ needs.check.outputs.failed }}
+        run: |
+          echo "not bumped:$FAILED" >&2
+          exit 1

@@ -41,12 +41,21 @@ if [ "$current" = "$version" ]; then
   echo "$cask is already at $version"
   exit 0
 fi
+# An older release marked as the latest passes every check below too.
+if [ "$(printf '%s\n' "$current" "$version" | sort -V | tail -n 1)" != "$version" ]; then
+  echo "$cask is at $current: not going back to $version" >&2
+  exit 1
+fi
 
 work="$(mktemp -d)"
 mounted=""
-clean_up() {
+detach() {
   # Gatekeeper may still be reading the image: then only -force detaches it.
   [ -z "$mounted" ] || hdiutil detach -quiet "$work/image" || hdiutil detach -quiet -force "$work/image"
+  mounted=""
+}
+clean_up() {
+  detach
   rm -rf "$work"
 }
 trap clean_up EXIT
@@ -69,6 +78,8 @@ mounted=yes
 app="$work/image/$(sed -n 's/^  app "\(.*\)"$/\1/p' "$file")"
 codesign --verify --strict --deep -R="$ours" "$app"
 spctl --assess --type execute "$app"
+# Before the cask is changed, so that nothing can fail afterwards.
+detach
 
 sed -i.bak \
   -e "s/^  version \".*\"$/  version \"${version}\"/" \
