@@ -24,23 +24,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Point the casks at the latest releases
+      - name: Point the casks at the latest releases, and check them
         id: bump
         env:
           GH_TOKEN: ${{ github.token }}
+          # The audit asks GitHub's API, which allows a shared runner few requests without a token.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
-          # One that fails is left as it is, and doesn't hold up the others.
+          # One that fails, or whose new version fails Homebrew's checks, stays as it is, and
+          # doesn't hold up the others.
           failed=""
           for file in Casks/*.rb; do
             cask="$(basename "$file" .rb)"
-            scripts/bump.sh "$cask" || failed="$failed $cask"
+            if ! { scripts/bump.sh "$cask" && { git diff --quiet -- "$file" || scripts/check.sh "$cask"; }; }; then
+              git checkout -- "$file"
+              failed="$failed $cask"
+            fi
           done
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
-      - name: Style and audit
-        env:
-          # The audit asks GitHub's API, which allows a shared runner few requests without a token.
-          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
-        run: git diff --quiet || scripts/check.sh
       - name: Hand over the changes
         id: changes
         run: echo "changes=$(git diff -- Casks | base64 | tr -d '\n')" >> "$GITHUB_OUTPUT"
