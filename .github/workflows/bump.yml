@@ -42,9 +42,17 @@ jobs:
             fi
           done
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
-      - name: Hand over the changes
+      - name: Hand over the new versions
         id: changes
-        run: echo "changes=$(git diff -- Casks | base64 | tr -d '\n')" >> "$GITHUB_OUTPUT"
+        run: |
+          # A line for each changed cask: its name, version and digest.
+          {
+            echo "changes<<END"
+            git diff --name-only -- Casks | while read -r file; do
+              echo "$(basename "$file" .rb) $(sed -n -e 's/^  version "\(.*\)"$/\1/p' -e 's/^  sha256 "\(.*\)"$/\1/p' "$file" | paste -sd ' ' -)"
+            done
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
 
   commit:
     needs: check
@@ -60,7 +68,11 @@ jobs:
         env:
           CHANGES: ${{ needs.check.outputs.changes }}
         run: |
-          base64 -d <<<"$CHANGES" | git apply --include='Casks/*.rb'
+          # Code that ran in the other job could have put anything here, and Homebrew runs casks as
+          # code. So only versions and digests are taken from it, each checked for its form.
+          while read -r cask version sha; do
+            scripts/set-version.sh "$cask" "$version" "$sha"
+          done <<<"$CHANGES"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Bump casks to the latest releases"

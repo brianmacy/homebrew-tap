@@ -33,18 +33,13 @@ case "$asset" in
   *) echo "unexpected asset name $asset for $tag" >&2; exit 1 ;;
 esac
 
-# Both go into Ruby code that Homebrew runs, and git allows quotes and #{} in a tag.
+# git allows quotes and #{} in a tag.
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(,[0-9]+)?$ ]] || { echo "unexpected version in $tag, $asset" >&2; exit 1; }
 
 current="$(sed -n 's/^  version "\(.*\)"$/\1/p' "$file")"
 if [ "$current" = "$version" ]; then
   echo "$cask is already at $version"
   exit 0
-fi
-# An older release marked as the latest passes every check below too.
-if [ "$(printf '%s\n' "$current" "$version" | sort -V | tail -n 1)" != "$version" ]; then
-  echo "$cask is at $current: not going back to $version" >&2
-  exit 1
 fi
 
 work="$(mktemp -d)"
@@ -82,9 +77,4 @@ spctl --assess --type execute "$app"
 # Before the cask is changed, so that nothing can fail afterwards.
 detach
 
-sed -i.bak \
-  -e "s/^  version \".*\"$/  version \"${version}\"/" \
-  -e "s/^  sha256 \".*\"$/  sha256 \"${sha}\"/" \
-  "$file"
-rm "$file.bak"
-echo "$cask: $current -> $version"
+scripts/set-version.sh "$cask" "$version" "$sha"

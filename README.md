@@ -23,6 +23,8 @@ latest release, downloads the DMG, and checks that:
 - the image and the app in it are signed with our Developer ID and notarized by Apple.
 
 Only then does it write the new version and SHA-256 into the cask. The commit follows once `brew style` and `brew audit`
-([scripts/check.sh](scripts/check.sh)) pass, so a bad cask never reaches `main`. You can also run it from the Actions tab.
+([scripts/check.sh](scripts/check.sh)) pass, so a bad cask never reaches `main`. The job that
+commits has not opened any download: it takes only each cask's name, version and SHA-256 from the job that did, and
+[scripts/set-version.sh](scripts/set-version.sh) refuses anything else. You can also run it from the Actions tab.
 
 [check](.github/workflows/check.yml) runs `brew style` and `brew audit` on every change.
